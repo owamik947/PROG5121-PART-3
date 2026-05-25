@@ -1,27 +1,53 @@
-/*
+ 
+ /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  */
 
-package com.mycompany.prog5121;
+
+
 
 /**
  *
  * @author Student
  */
 import java.util.Scanner;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.util.Random;
+import java.util.ArrayList;
+
+import org.json.simple.JSONArray;
+import org.json.simple.JSONObject;
+
+
 public class PROG5121{ 
-
-
-
-static String 
+    static String 
 storedusername;
 static String 
 storedpassword;
-    private static int attempts;
+    public static int attempts;
   
+private static boolean exit;
+private static int maxMessages = 0;
+private static int Total_messages =0;
+private static int messageCounter = 0;
+static final JSONArray messageStorage= new JSONArray();
+static ArrayList<String> recipientHistory = new ArrayList<>();
+
+static Scanner scanner = new Scanner(System.in);
+
+static JSONArray messagesStorage = new JSONArray();
+static JSONArray sentMessages = new JSONArray();
+static JSONArray archivedMessages = new JSONArray();
+
+ 
+  
+        
+
 public static void main(String[] args){ 
-Scanner input =
-new Scanner(System.in);
+Scanner input=new Scanner(System.in);
+
+
 
 //USERNAME:
 
@@ -302,7 +328,70 @@ loginpassword.equals(storedpassword)){
 System.out.println("  Welcome   "+   firstname  +   lastname   + " Its great to see you again.");
 loggedIn=true;
 System.out.println("Youre successfully logged in.");
+System.out.println("Welcome to QuickChat");
+if (!login()){
+return;
+
 }
+try {
+System.out.print("How many mesages do you wish to send?");
+maxMessages = Integer.parseInt(scanner.nextLine());
+} catch (NumberFormatException e){
+System.out.println("Invalid input, exitong programme");
+return;
+}
+while(!exit && Total_messages < maxMessages) {
+
+System.out.println("\nSelect an Option");
+System.out.println("1. Send Message");
+System.out.println("2. Show recently sent Messages");
+System.out.println("3. View Archived Messages");
+System.out.println("4. Delete Message");
+System.out.println("5. Exit");
+System.out.println("Choice: ");
+
+if (Total_messages >= maxMessages) {
+    System.out.println("You have reached your message limit.");
+}
+
+int choice = Integer.parseInt(scanner.nextLine());
+
+switch(choice){
+    case 1:
+  if (Total_messages< maxMessages){
+  sendMessage();}
+  else{
+System.out.println("Maximum Messages Reached. You may not send more.");
+  }
+  break;
+    case 2:
+System.out.println("Feature coming soon...");
+System.out.println("Recently sent messages are not developed yet.");
+
+break;
+    case 3:
+
+    showArchivedMessages();
+    break;
+
+case 4:
+deleteMessage();
+break;
+
+case 5:
+
+    exit = true;
+    saveMessagesToJSON();
+    System.out.println("Goodbye!");
+    break;
+
+default:
+
+    System.out.println("Invalid choice.");
+}
+}
+}
+
 
 
 else{
@@ -367,7 +456,243 @@ password.matches(".*[!@#$%^&*].*")){
 } else { return false;
 }
 }
+
+// SEND MESSAGE 
+static void sendMessage() {
+ 
+long messageId = 10000000000L + new Random().nextInt(900000000);
+messageCounter++;
+
+System.out.println("Input recipient number (+CCXXXXXXXXXX): ");
+String recipient = scanner.nextLine();
+
+
+recipient = CheckRecipient(recipient);
+
+if (recipient == null) {
+    return;
+}
+
+// RECIPIENT 
+System.out.println("Enter recipient name:");
+String recipientName = scanner.nextLine();
+
+
+int recipientCount = getRecipientMessageCount(recipient);
+
+if(recipientCount > 0){
+
+    System.out.println("This recipient has already received "
+            + recipientCount + " message(s).");
+}
+else{
+
+    System.out.println("This is the first message to this recipient.");
+}
+
+recipient = CheckRecipient (recipient);
+if (recipient == null) {
+return;}
+
+System.out.println("Enter your message (max 250 characters):");
+String message = scanner.nextLine();
+
+// Empty message check
+    if (message.trim().isEmpty()) {
+        System.out.println("Message cannot be empty.");
+        return;}
     
+
+
+// Generate message hash
+String[] words = message.trim() .split("\\s+");
+String hash = String.format("%02d:%d:%s%s",
+Long.valueOf(Long.toString(messageId).substring (0,2)),
+messageCounter,
+words[0].toUpperCase(),
+words.length >1 ? words[words.length -1].toUpperCase() : "");
+//message length
+if (message.length() > 250) {
+System.out.println("Message exceeds 250 characters");
+return;
+}
+
+System.out.println("\nChoose an option:");
+System.out.println("1. Send Message");
+System.out.println("2. Disregard Message");
+System.out.println("3. Store Message To Send Later");
+System.out.println("0. Delete Message");
+
+int action = Integer.parseInt(scanner.nextLine());
+
+if(action == 2){
+
+    System.out.println("Message disregarded.");
+
+    return;
+}
+
+
+// JSONOBJECT MESSAGES
+JSONObject jsonMessage = new JSONObject();
+jsonMessage.put("MessageID", messageId);
+jsonMessage.put("MessageHash", hash);
+jsonMessage.put("Recipient", recipient);
+jsonMessage.put("Recipient Name", recipientName);
+jsonMessage.put("Message", message);
+
+if(action == 3){
+
+    archivedMessages.add(jsonMessage);
+
+    System.out.println("MESSAGE SUCCESSFULLY STORED");
+
+    return;
+}
+if(action == 0){
+
+    System.out.println("Message deleted successfully.");
+
+    return;
+}
+sentMessages.add(jsonMessage);
+recipientHistory.add(recipient);
+Total_messages++;
+
+System.out.println("Messages sent: "
+        + getTotalMessages() + "/" + maxMessages);
+
+System.out.println("Messages remaining: "
+        + (maxMessages - getTotalMessages()));
+System.out.println("\nMESSAGE SUCCESSFULLY SENT");
+System.out.println("Message ID:  " + messageId);
+System.out.println("Message Hash: " +hash);
+System.out.println("Recipient: " +recipient);
+System.out.println("Message: " +message);
+
+if(Total_messages == maxMessages){
+
+    System.out.println("\n================================");
+
+    System.out.println("MESSAGE LIMIT REACHED");
+
+    System.out.println("Total messages sent: "
+            + getTotalMessages());
+
+    System.out.println("================================");
+}
+}
+
+//SAVE MESSAGE AFTER WRITTEN
+static void saveMessagesToJSON() {
+try (FileWriter file = new FileWriter("storedMessages.json")) {
+file.write(messageStorage.toJSONString());
+file.flush();
+System.out.println("Stored messages saved to storedMessages.json");
+} catch (IOException e) {
+e.printStackTrace();
+}
+}
+
+// CHECK RECIPIENT
+public static String CheckRecipient(String recipient) {
+if (recipient == null || !recipient.matches("^\\+\\d{9,12}$")){
+System.out.println("Invalid number. Must include country code and <=12 digits.");
+return null;
+}
+return recipient;
+}
+
+//RECENTLY SENT MESSAGES
+static void showRecentlySentMessages() {
+if(sentMessages.isEmpty()) {
+
+        System.out.println("No sent messages.");
+
+    } else {
+
+        System.out.println("\n=== SENT MESSAGES ===");
+
+        for(Object obj : sentMessages) {
+
+            System.out.println(obj);
+        }
+}
+
+}
+
+//ARCHIEVED MESSAGES
+static void showArchivedMessages() {
+
+    if(archivedMessages.isEmpty()){
+
+        System.out.println("No archived messages.");
+
+    } else {
+
+        System.out.println("\n=== ARCHIVED MESSAGES ===");
+
+        for(Object obj : archivedMessages){
+
+            System.out.println(obj);
+        }
+    }
+}
+
+//DELETE MESSAGE 
+static void deleteMessage() {
+
+    System.out.println("Enter Message ID to delete:");
+
+    String deleteId = scanner.nextLine();
+
+    boolean found = false;
+
+    for(int i = 0; i < sentMessages.size(); i++) {
+
+        JSONObject msg = (JSONObject) sentMessages.get(i);
+
+        if(msg.get("MessageID").toString().equals(deleteId)) {
+
+            sentMessages.remove(i);
+
+            System.out.println("Message deleted.");
+
+            found = true;
+
+            break;
+        }
+    }
+
+    if(!found){
+
+        System.out.println("Message ID not found.");
+    }
+}
+
+
+//TOTAL MESSAGE METHOD
+public static int getTotalMessages() {
+
+    return Total_messages;
+}
+
+public static int getRecipientMessageCount(String recipient){
+
+    int count = 0;
+
+    for(String number : recipientHistory){
+
+        if(number.equals(recipient)){
+
+            count++;
+        }
+    }
+
+    return count;
+}
+
+
 
 // CELLPHONE CHECK
 public static boolean checkCellphoneNumber(String cellphone) {
@@ -529,7 +854,14 @@ System.out.println("Enter ID number:");
         } else {
             return ("Login failed. Too many attempts.");}
     }
+
+    private static boolean login() {
+    return true;
 }
+}
+
+    
+
 
 
 
