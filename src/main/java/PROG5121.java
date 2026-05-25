@@ -519,13 +519,14 @@ return;
 
 System.out.println("\nChoose an option:");
 System.out.println("1. Send Message");
-System.out.println("2. Disregard Message");
-System.out.println("3. Store Message To Send Later");
+System.out.println("2.Show recently sent message");
+System.out.println("3. Disregard Message");
+System.out.println("4. Store Message To Send Later");
 System.out.println("0. Delete Message");
 
 int action = Integer.parseInt(scanner.nextLine());
 
-if(action == 2){
+if(action == 3){
 
     System.out.println("Message disregarded.");
 
@@ -541,7 +542,7 @@ jsonMessage.put("Recipient", recipient);
 jsonMessage.put("Recipient Name", recipientName);
 jsonMessage.put("Message", message);
 
-if(action == 3){
+if(action == 4){
 
     archivedMessages.add(jsonMessage);
 
@@ -586,7 +587,7 @@ if(Total_messages == maxMessages){
 //SAVE MESSAGE AFTER WRITTEN
 static void saveMessagesToJSON() {
 try (FileWriter file = new FileWriter("storedMessages.json")) {
-file.write(messageStorage.toJSONString());
+file.write(sentMessages.toJSONString());
 file.flush();
 System.out.println("Stored messages saved to storedMessages.json");
 } catch (IOException e) {
