@@ -39,6 +39,7 @@ static Scanner scanner = new Scanner(System.in);
 static JSONArray messagesStorage = new JSONArray();
 static JSONArray sentMessages = new JSONArray();
 static JSONArray archivedMessages = new JSONArray();
+static JSONArray disregardedMessages = new JSONArray();
 
  
   
@@ -340,14 +341,18 @@ maxMessages = Integer.parseInt(scanner.nextLine());
 System.out.println("Invalid input, exitong programme");
 return;
 }
-while(!exit && Total_messages < maxMessages) {
+while(!exit) {
 
 System.out.println("\nSelect an Option");
 System.out.println("1. Send Message");
 System.out.println("2. Show recently sent Messages");
-System.out.println("3. View Archived Messages");
-System.out.println("4. Delete Message");
+System.out.println("3. Show stored Messages");
+System.out.println("4. Show disregarded Messages");
+System.out.println("6. Show all message Hashes");
+System.out.println("7. Show all message IDs");
+System.out.println("0. Delete Message");
 System.out.println("5. Exit");
+
 System.out.println("Choice: ");
 
 if (Total_messages >= maxMessages) {
@@ -365,16 +370,20 @@ System.out.println("Maximum Messages Reached. You may not send more.");
   }
   break;
     case 2:
-System.out.println("Feature coming soon...");
-System.out.println("Recently sent messages are not developed yet.");
+showRecentlySentMessages();
 
 break;
     case 3:
 
     showArchivedMessages();
     break;
+    
+    case 4:
+showDisregardedMessages();
+break;
 
-case 4:
+
+case 0:
 deleteMessage();
 break;
 
@@ -383,6 +392,14 @@ case 5:
     exit = true;
     saveMessagesToJSON();
     System.out.println("Goodbye!");
+    break;
+    
+    case 6:
+    showAllMessageHashes();
+    break;
+    
+    case 7:
+    showAllMessageIDs();
     break;
 
 default:
@@ -518,22 +535,18 @@ return;
 }
 
 System.out.println("\nChoose an option:");
-System.out.println("1. Send Message");
+System.out.println("1.Send Message");
 System.out.println("2.Show recently sent message");
-System.out.println("3. Disregard Message");
-System.out.println("4. Store Message To Send Later");
+System.out.println("3.Store message to send later");
 System.out.println("0. Delete Message");
+System.out.println("4.Show disgegarded messages ");
+System.out.println("5.Show stored messages");
+System.out.println("6.Exit");
+System.out.println("7.Show all message Hashes");
+System.out.println("8.Show all message IDs");
+
 
 int action = Integer.parseInt(scanner.nextLine());
-
-if(action == 3){
-
-    System.out.println("Message disregarded.");
-
-    return;
-}
-
-
 // JSONOBJECT MESSAGES
 JSONObject jsonMessage = new JSONObject();
 jsonMessage.put("MessageID", messageId);
@@ -544,15 +557,35 @@ jsonMessage.put("Message", message);
 
 if(action == 4){
 
+    disregardedMessages.add(jsonMessage);
+
+    System.out.println("Message disregarded and stored.");
+
+    return;
+}
+
+if(action == 3){
+
     archivedMessages.add(jsonMessage);
 
     System.out.println("MESSAGE SUCCESSFULLY STORED");
 
     return;
 }
+
+if(action == 6){
+    return;
+}
 if(action == 0){
 
     System.out.println("Message deleted successfully.");
+
+    return;
+}
+
+if(action == 8){
+
+    showAllMessageIDs();
 
     return;
 }
@@ -605,41 +638,225 @@ return recipient;
 }
 
 //RECENTLY SENT MESSAGES
+// SHOW SENT MESSAGES (ALPHABETICAL ORDER)
 static void showRecentlySentMessages() {
-if(sentMessages.isEmpty()) {
+if (sentMessages.isEmpty()) {
+        System.out.println("No sent messages found.");
+        return;
+    }
 
-        System.out.println("No sent messages.");
+    // Copy messages into ArrayList for sorting
+    ArrayList<JSONObject> sortedMessages = new ArrayList<>();
 
-    } else {
+    for (Object obj : sentMessages) {
+        sortedMessages.add((JSONObject) obj);
+    }
 
-        System.out.println("\n=== SENT MESSAGES ===");
+    // Sort alphabetically by recipient name
+    sortedMessages.sort((m1, m2) -> {
+        String name1 = m1.get("Recipient Name").toString();
+        String name2 = m2.get("Recipient Name").toString();
+        return name1.compareToIgnoreCase(name2);
+    });
 
-        for(Object obj : sentMessages) {
+    System.out.println("\n========== SENT MESSAGES ==========");
 
-            System.out.println(obj);
-        }
+    for (JSONObject msg : sortedMessages) {
+
+        System.out.println("-----------------------------------");
+        System.out.println("Recipient Name : " + msg.get("Recipient Name"));
+        System.out.println("Recipient No   : " + msg.get("Recipient"));
+        System.out.println("Message ID     : " + msg.get("MessageID"));
+        System.out.println("Message Hash   : " + msg.get("MessageHash"));
+        System.out.println("Message        : " + msg.get("Message"));
+        System.out.println("-----------------------------------");
+    }
 }
-
-}
-
-//ARCHIEVED MESSAGES
+//ARCHIEVED MESSAGES/
+// SHOW STORED MESSAGES (ALPHABETICAL ORDER)
 static void showArchivedMessages() {
 
-    if(archivedMessages.isEmpty()){
+    if (archivedMessages.isEmpty()) {
+        System.out.println("No stored messages found.");
+        return;
+    }
 
-        System.out.println("No archived messages.");
+    // Copy messages into ArrayList for sorting
+    ArrayList<JSONObject> sortedMessages = new ArrayList<>();
 
-    } else {
+    for (Object obj : archivedMessages) {
+        sortedMessages.add((JSONObject) obj);
+    }
 
-        System.out.println("\n=== ARCHIVED MESSAGES ===");
+    // Sort alphabetically by recipient name
+    sortedMessages.sort((m1, m2) -> {
+        String name1 = m1.get("Recipient Name").toString();
+        String name2 = m2.get("Recipient Name").toString();
+        return name1.compareToIgnoreCase(name2);
+    });
 
-        for(Object obj : archivedMessages){
+    System.out.println("\n========== STORED MESSAGES ==========");
 
-            System.out.println(obj);
-        }
+    for (JSONObject msg : sortedMessages) {
+
+        System.out.println("-----------------------------------");
+        System.out.println("Recipient Name : " + msg.get("Recipient Name"));
+        System.out.println("Recipient No   : " + msg.get("Recipient"));
+        System.out.println("Message ID     : " + msg.get("MessageID"));
+        System.out.println("Message Hash   : " + msg.get("MessageHash"));
+        System.out.println("Message        : " + msg.get("Message"));
+        System.out.println("-----------------------------------");
+    }
+
+
+JSONObject longestMessage = null;
+int maxLength = 0;
+
+for (Object obj : archivedMessages) {
+
+    JSONObject msg = (JSONObject) obj;
+
+    String message = msg.get("Message").toString();
+
+    if (message.length() > maxLength) {
+
+        maxLength = message.length();
+        longestMessage = msg;
+    }
+
+
+if (longestMessage != null) {
+
+    System.out.println("\n========== LONGEST STORED MESSAGE ==========");
+    System.out.println("Recipient Name : " + longestMessage.get("Recipient Name"));
+    System.out.println("Recipient No   : " + longestMessage.get("Recipient"));
+    System.out.println("Message ID     : " + longestMessage.get("MessageID"));
+    System.out.println("Message Hash   : " + longestMessage.get("MessageHash"));
+    System.out.println("Message        : " + longestMessage.get("Message"));
+    System.out.println("Length         : " + maxLength + " characters");
+    System.out.println("============================================");
+}
+}
+}
+static void showDisregardedMessages() {
+
+    if (disregardedMessages.isEmpty()) {
+        System.out.println("No disregarded messages found.");
+        return;
+    }
+
+    ArrayList<JSONObject> sortedMessages = new ArrayList<>();
+
+    for (Object obj : disregardedMessages) {
+        sortedMessages.add((JSONObject) obj);
+    }
+
+    sortedMessages.sort((m1, m2) -> {
+        String name1 = m1.get("Recipient Name").toString();
+        String name2 = m2.get("Recipient Name").toString();
+        return name1.compareToIgnoreCase(name2);
+    });
+
+    System.out.println("\n========== DISREGARDED MESSAGES ==========");
+
+    for (JSONObject msg : sortedMessages) {
+
+        System.out.println("-----------------------------------");
+        System.out.println("Recipient Name : " + msg.get("Recipient Name"));
+        System.out.println("Recipient No   : " + msg.get("Recipient"));
+        System.out.println("Message ID     : " + msg.get("MessageID"));
+        System.out.println("Message Hash   : " + msg.get("MessageHash"));
+        System.out.println("Message        : " + msg.get("Message"));
+        System.out.println("-----------------------------------");
     }
 }
 
+static void showAllMessageHashes() {
+
+    if (sentMessages.isEmpty() &&
+        archivedMessages.isEmpty() &&
+        disregardedMessages.isEmpty()) {
+
+        System.out.println("No message hashes found.");
+        return;
+    }
+
+    System.out.println("\n========== MESSAGE HASH REPORT ==========");
+
+    for (Object obj : sentMessages) {
+
+        JSONObject msg = (JSONObject) obj;
+
+        System.out.println("--------------------------------");
+        System.out.println("Recipient : " + msg.get("Recipient Name"));
+        System.out.println("Hash      : " + msg.get("MessageHash"));
+        System.out.println("Status    : SENT");
+    }
+
+    for (Object obj : archivedMessages) {
+
+        JSONObject msg = (JSONObject) obj;
+
+        System.out.println("--------------------------------");
+        System.out.println("Recipient : " + msg.get("Recipient Name"));
+        System.out.println("Hash      : " + msg.get("MessageHash"));
+        System.out.println("Status    : STORED");
+    }
+
+    for (Object obj : disregardedMessages) {
+
+        JSONObject msg = (JSONObject) obj;
+
+        System.out.println("--------------------------------");
+        System.out.println("Recipient : " + msg.get("Recipient Name"));
+        System.out.println("Hash      : " + msg.get("MessageHash"));
+        System.out.println("Status    : DISREGARDED");
+    }
+}
+
+
+static void showAllMessageIDs() {
+
+    if (sentMessages.isEmpty() &&
+        archivedMessages.isEmpty() &&
+        disregardedMessages.isEmpty()) {
+
+        System.out.println("No message IDs found.");
+        return;
+    }
+
+    System.out.println("\n========== MESSAGE ID REPORT ==========");
+
+    for (Object obj : sentMessages) {
+
+        JSONObject msg = (JSONObject) obj;
+
+        System.out.println("--------------------------------");
+        System.out.println("Recipient : " + msg.get("Recipient Name"));
+        System.out.println("Message ID: " + msg.get("MessageID"));
+        System.out.println("Status    : SENT");
+    }
+
+    for (Object obj : archivedMessages) {
+
+        JSONObject msg = (JSONObject) obj;
+
+        System.out.println("--------------------------------");
+        System.out.println("Recipient : " + msg.get("Recipient Name"));
+        System.out.println("Message ID: " + msg.get("MessageID"));
+        System.out.println("Status    : STORED");
+    }
+
+    for (Object obj : disregardedMessages) {
+
+        JSONObject msg = (JSONObject) obj;
+
+        System.out.println("--------------------------------");
+        System.out.println("Recipient : " + msg.get("Recipient Name"));
+        System.out.println("Message ID: " + msg.get("MessageID"));
+        System.out.println("Status    : DISREGARDED");
+    }
+}
 //DELETE MESSAGE 
 static void deleteMessage() {
 
